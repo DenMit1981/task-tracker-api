@@ -1,0 +1,331 @@
+openapi: 3.0.3
+info:
+  title: Task Tracker API
+  version: 1.0.0
+  description: API for managing users and tasks
+servers:
+  - url: http://localhost:8081
+
+paths:
+  /api/v1/tasks:
+    post:
+      summary: Creator - Create new task
+      tags: [Task controller]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskRequestDto'
+      responses:
+        '201':
+          description: Task created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponseDto'
+    get:
+      summary: Get all tasks (with sorting and paging)
+      tags: [Task controller]
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 0
+        - in: query
+          name: size
+          schema:
+            type: integer
+            default: 10
+        - in: query
+          name: sortBy
+          schema:
+            type: string
+            default: id
+        - in: query
+          name: direction
+          schema:
+            type: string
+            enum: [ASC, DESC]
+            default: ASC
+      responses:
+        '200':
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaskResponseDto'
+
+  /api/v1/tasks/my:
+    get:
+      summary: Get tasks of current user (with sorting and paging)
+      tags: [Task controller]
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 0
+        - in: query
+          name: size
+          schema:
+            type: integer
+            default: 10
+        - in: query
+          name: sortBy
+          schema:
+            type: string
+            default: id
+        - in: query
+          name: direction
+          schema:
+            type: string
+            enum: [ASC, DESC]
+            default: ASC
+      responses:
+        '200':
+          description: List of user's tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaskResponseDto'
+
+  /api/v1/tasks/{taskId}:
+    get:
+      summary: Get task by id
+      tags: [Task controller]
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Task details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponseDto'
+    put:
+      summary: Creator - Update own task
+      tags: [Task controller]
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskRequestDto'
+      responses:
+        '200':
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponseDto'
+    delete:
+      summary: Creator - Delete own task
+      tags: [Task controller]
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Task deleted
+
+  /api/v1/tasks/{taskId}/change-status:
+    patch:
+      summary: Creator - Change task status
+      tags: [Task controller]
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: integer
+        - in: query
+          name: status
+          required: true
+          schema:
+            type: string
+            enum: [NEW, IN_PROGRESS, PAUSED, DONE]
+      responses:
+        '200':
+          description: Updated task with new status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponseDto'
+
+  /api/v1/users/signup:
+    post:
+      summary: Register a new user
+      tags: [User controller]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegisterRequestDto'
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRegisterResponseDto'
+
+  /api/v1/users/signin:
+    post:
+      summary: Authenticate and generate JWT token
+      tags: [User controller]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserLoginRequestDto'
+      responses:
+        '200':
+          description: User authenticated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserLoginResponseDto'
+
+  /api/v1/users/{userId}/change-role:
+    put:
+      summary: Creator - Change user role
+      tags: [User controller]
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+        - in: query
+          name: newRole
+          required: true
+          schema:
+            type: string
+            enum: [TASK_CREATOR, TASK_EXECUTOR]
+      responses:
+        '200':
+          description: Role changed successfully
+
+components:
+  schemas:
+    TaskRequestDto:
+      type: object
+      required: [title, description, executorIds]
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 2000
+        executorIds:
+          type: array
+          minItems: 1
+          items:
+            type: integer
+
+    TaskResponseDto:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [NEW, IN_PROGRESS, PAUSED, DONE]
+        creator:
+          $ref: '#/components/schemas/UserResponseDto'
+        executors:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserResponseDto'
+
+    UserRegisterRequestDto:
+      type: object
+      required: [name, password, confirmPassword, email]
+      properties:
+        name:
+          type: string
+          minLength: 4
+        password:
+          type: string
+          minLength: 4
+        confirmPassword:
+          type: string
+          minLength: 4
+        email:
+          type: string
+          format: email
+          minLength: 6
+
+    UserRegisterResponseDto:
+      allOf:
+        - $ref: '#/components/schemas/UserInfoResponseDto'
+        - type: object
+          properties:
+            message:
+              type: string
+
+    UserLoginRequestDto:
+      type: object
+      required: [login, password]
+      properties:
+        login:
+          type: string
+          format: email
+          minLength: 6
+        password:
+          type: string
+          minLength: 4
+
+    UserLoginResponseDto:
+      allOf:
+        - $ref: '#/components/schemas/UserInfoResponseDto'
+        - type: object
+          properties:
+            token:
+              type: string
+
+    UserInfoResponseDto:
+      allOf:
+        - $ref: '#/components/schemas/UserResponseDto'
+        - type: object
+          properties:
+            email:
+              type: string
+              format: email
+            role:
+              type: string
+              enum: [TASK_CREATOR, TASK_EXECUTOR]
+
+    UserResponseDto:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string

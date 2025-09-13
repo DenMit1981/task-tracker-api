@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: task-tracker-api
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://localhost:5432/tasktrackerdb
+    username: test
+    password: test
+    hikari:
+      maximum-pool-size: 2
+  management:
+    endpoints:
+      web:
+        exposure:
+          include: "*"
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_schema: public
+  redis:
+    host: redis  #localhost
+    port: 6379
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+        max-wait: 1000ms
+      shutdown-timeout: 100ms
+      client:
+        timeout: 2000
+jwt:
+  secret: c2Rmc2RmZHNmc2Rmc2RmZHNmc2Rmc2Rmsdffffffffsdfsdfsdf878787sd8f7s7df78sd87f78sdf87
+  lifetime: 600m
+security:
+  permitted:
+    urls: /task-tracker-api/**
+server:
+  port: 8081
+logging:
+  level:
+    -root: INFO
+springdoc:
+  api-docs:
+    path: /task-tracker-api/v3/api-docs
+  swagger-ui:
+    path: /task-tracker-api/swagger-ui.html
+openapi:
+  service:
+    url: http://localhost:8081
